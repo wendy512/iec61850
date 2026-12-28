@@ -10,7 +10,7 @@
 set -euo pipefail
 
 # Versions
-MZ_VERSION=1.6.2.1
+MZ_VERSION=1.6.3
 # Must match the mbedtls-3.6.0 path hardcoded in upstream's Makefile.
 MBEDTLS_VERSION=3.6.0
 WINPCAP_VERSION=4.1.2
@@ -52,6 +52,9 @@ else
     # Upstream enables IED server debug output (printf to stdout) by default.
     sed -i.bak 's/^#define DEBUG_IED_SERVER 1$/#define DEBUG_IED_SERVER 0/' "${REPO_DIR}/config/stack_config.h"
     rm "${REPO_DIR}/config/stack_config.h.bak"
+    # The macOS semaphore ignores its initial value, so since v1.6.3 MmsConnection_connect doesn't wait and every client connect fails.
+    sed -i.bak 's/pthread_mutex_init(&(self->mutex), NULL);/& if (initialValue == 0) pthread_mutex_lock(\&(self->mutex));/' "${REPO_DIR}/hal/thread/macos/thread_macos.c"
+    rm "${REPO_DIR}/hal/thread/macos/thread_macos.c.bak"
 fi
 
 echo "Downloading mbedtls version ${MBEDTLS_VERSION}..."
